@@ -4,6 +4,8 @@
     import logo from "$lib/assets/apple-touch-icon.png";
     import { API_BASE_URL, PUBLIC_SITE_URL, logout } from "$lib/api";
     import { session, clearSession } from "$lib/session.svelte.js";
+    import { inbox, refreshUnreadCount } from "$lib/messages.svelte.js";
+    import { onMount } from "svelte";
 
     // Icons: SVG children drawn on a 24×24 stroke grid (Lucide-style, MIT).
     const SECTIONS = [
@@ -39,6 +41,12 @@
                     href: "/accueil",
                     label: "Page d'accueil",
                     icon: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'
+                },
+                {
+                    href: "/messages",
+                    label: "Messages",
+                    badge: "unread",
+                    icon: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>'
                 }
             ]
         },
@@ -81,6 +89,11 @@
             // private mode / blocked storage: the choice just isn't remembered
         }
     }
+
+    // Unread contact messages for the Messages badge (the Messages page loads it itself).
+    onMount(() => {
+        if (!page.url.pathname.startsWith("/messages")) refreshUnreadCount();
+    });
 
     async function handleLogout() {
         await logout();
@@ -137,6 +150,11 @@
                             >
                                 {@render icon(link.icon)}
                                 <span class="nav-label">{link.label}</span>
+                                {#if link.badge === "unread" && inbox.unread}
+                                    <span class="nav-badge" title="{inbox.unread} non lu{inbox.unread > 1 ? 's' : ''}">
+                                        {inbox.unread > 99 ? "99+" : inbox.unread}<span class="sr-only"> non lu{inbox.unread > 1 ? "s" : ""}</span>
+                                    </span>
+                                {/if}
                             </a>
                         </li>
                     {/each}
@@ -326,6 +344,38 @@
         white-space: nowrap;
     }
 
+    .nav-badge {
+        min-width: 22px;
+        margin-left: auto;
+        padding: 0 6px;
+        border-radius: 11px;
+        background: var(--color-red);
+        color: var(--color-text);
+        font-size: 15px;
+        line-height: 22px;
+        text-align: center;
+    }
+
+    .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    /* Collapsed rail: the badge becomes a small counter on the icon's corner. */
+    .collapsed .nav-badge {
+        position: absolute;
+        top: 2px;
+        right: 4px;
+        min-width: 18px;
+        padding: 0 4px;
+        font-size: 12px;
+        line-height: 18px;
+    }
+
     /* ── footer ── */
     .footer {
         display: flex;
@@ -500,6 +550,15 @@
             overflow: hidden;
             clip: rect(0 0 0 0);
             white-space: nowrap;
+        }
+        .nav-badge {
+            position: absolute;
+            top: 0;
+            right: 0;
+            min-width: 18px;
+            padding: 0 4px;
+            font-size: 12px;
+            line-height: 18px;
         }
     }
 
